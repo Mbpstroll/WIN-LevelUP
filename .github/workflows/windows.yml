@@ -42,7 +42,19 @@ jobs:
       - name: Rodar os testes
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python tests/rodar_testes.py
+          ROTEIRO_PRINTS: ${{ runner.temp }}\prints
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force $env:ROTEIRO_PRINTS | Out-Null
+          python tests/rodar_testes.py
+
+      - name: Guardar os prints das telas no Windows
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prints-do-roteiro
+          path: ${{ runner.temp }}/prints/*.png
+          if-no-files-found: ignore
 
   instalador:
     name: Montar o instalador
