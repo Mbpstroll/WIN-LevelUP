@@ -1,0 +1,114 @@
+# Liga um Windows de verdade no GitHub e:
+# 1. roda todos os testes automáticos
+# 2. monta o LevelUP.exe (PyInstaller), confere que ele abre e carrega as telas
+#    e monta o instalador (Inno Setup)
+# 3. se pedido, publica uma release com o instalador anexado
+#
+# Pra publicar uma versão: aba Actions > "Windows" > Run workflow, marcar
+# "Publicar uma release". A tag é a versão de levelup/__init__.py (ex: v1.0.0).
+
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar uma release com o instalador"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  PYTHON_VERSION: "3.12"
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
+jobs:
+  testes:
+    name: Testes no Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Instalar dependências
+        run: python -m pip install -r requirements.txt
+      - name: Rodar os testes
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tests/rodar_testes.py
+
+  instalador:
+    name: Montar o instalador
+    needs: testes
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Ler a versão
+        id: versao
+        shell: pwsh
+        run: |
+          $v = python -c "import levelup; print(levelup.__version__)"
+          "versao=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Instalar dependências
+        run: python -m pip install -r requirements.txt "pyinstaller>=6.10"
+
+      - name: Montar o LevelUP.exe
+        run: pyinstaller packaging/levelup.spec --noconfirm --distpath dist --workpath build
+
+      - name: Conferir que o .exe abre e carrega as telas
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP "levelup-teste"
+          New-Item -ItemType Directory -Force $tmp | Out-Null
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $env:LEVELUP_DB = Join-Path $tmp "teste.db"
+          $env:LEVELUP_SHOT = Join-Path $tmp "tela.png"
+          $env:LEVELUP_SHOT_DELAY = "3000"
+          $p = Start-Process -FilePath "dist\LevelUP\LevelUP.exe" -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "o LevelUP.exe não fechou sozinho" }
+          if ($p.ExitCode -ne 0) { throw "o LevelUP.exe saiu com erro $($p.ExitCode)" }
+          if (-not (Test-Path $env:LEVELUP_SHOT)) { throw "a tela não foi capturada (QML não carregou?)" }
+          if (-not (Test-Path $env:LEVELUP_DB)) { throw "o banco não foi criado" }
+          Copy-Item $env:LEVELUP_SHOT "dist\tela-do-exe.png"
+          Write-Host "LevelUP.exe abriu, carregou as telas e criou o banco."
+
+      - name: Instalar o Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Montar o instalador
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
+          if (-not $iscc) { throw "ISCC.exe não encontrado" }
+          & $iscc.FullName "/DMyAppVersion=${{ steps.versao.outputs.versao }}" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "o Inno Setup falhou" }
+
+      - name: Guardar o instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: LevelUP-Setup-${{ steps.versao.outputs.versao }}
+          path: |
+            dist/LevelUP-Setup-*.exe
+            dist/tela-do-exe.png
+
+      - name: Publicar a release
+        if: github.event_name == 'workflow_dispatch' && inputs.publicar
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.versao.outputs.versao }}
+          name: Level UP para Windows ${{ steps.versao.outputs.versao }}
+          target_commitish: ${{ github.sha }}
+          body_path: packaging/release.md
+          files: dist/LevelUP-Setup-*.exe

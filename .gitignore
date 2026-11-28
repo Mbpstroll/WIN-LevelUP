@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+
+# ambiente virtual (cada máquina cria o seu)
+venv/
+.venv/
+
+# banco de dados e backups: dados pessoais, ficam só no PC
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# empacotamento (PyInstaller e instalador)
+build/
+dist/

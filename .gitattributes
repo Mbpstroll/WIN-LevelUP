@@ -1,0 +1,6 @@
+# o instalador do Inno Setup precisa ficar exatamente como está (UTF-8 com BOM, CRLF)
+*.iss -text
+# imagens, sons e ícones são binários
+*.png binary
+*.ico binary
+*.wav binary
