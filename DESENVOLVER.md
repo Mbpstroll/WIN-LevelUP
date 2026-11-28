@@ -105,7 +105,8 @@ Pra publicar uma versão:
 
 1. Suba o número em `levelup/__init__.py` (1.X.Y: X pra novidade, Y pra correção) e escreva o que mudou em `packaging/release.md`.
 2. Envie pro `main`.
-3. Aba **Actions** > **Windows** > **Run workflow**, marque **Publicar uma release** e rode. A release sai com a tag `v1.X.Y` e o instalador anexado.
+3. Aba **Actions** > **Windows** > **Run workflow**, marque **Criar a release** e rode. A release nasce como **rascunho** (só o dono do repositório vê), com a tag `v1.X.Y` e o instalador anexado.
+4. Em **Releases**, baixe o instalador do rascunho e teste. Se estiver tudo certo, clique em **Edit** > **Publish release**.
 
 Pra montar no seu computador:
 
