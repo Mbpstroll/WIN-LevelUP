@@ -66,6 +66,9 @@ GameDialog {
                 elide: Text.ElideRight
             }
             Text {
+                // com fill + "…", um texto largo (fonte do Windows mais larga) nunca empurra o Editar pra fora
+                Layout.fillWidth: true
+                elide: Text.ElideRight
                 text: dlg.info ? "Nível " + dlg.info.level + "  ·  " + (dlg.info.doneCount === 1 ? "1 missão concluída" : dlg.info.doneCount + " missões concluídas") + " no total" : ""
                 color: Theme.textMute
                 font.pixelSize: 12

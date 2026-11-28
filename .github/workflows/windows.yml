@@ -27,6 +27,9 @@ env:
   PYTHON_VERSION: "3.12"
   PYTHONUTF8: "1"
   PYTHONIOENCODING: "utf-8"
+  # o modo sem tela (offscreen) do Qt no Windows não acha as fontes sozinho:
+  # sem isso, todo texto vira quadradinho e os testes de layout medem errado
+  QT_QPA_FONTDIR: 'C:\Windows\Fonts'
 
 jobs:
   testes:
