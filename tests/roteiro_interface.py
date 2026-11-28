@@ -714,9 +714,23 @@ def roteiro():
         xd = dialogo("xrayDialog")
         checar(xd.property("opened"), "clicar no card não abriu o raio-x")
         foto("02-raio-x-vazio")
-        clicar(achar("GameButton", text="✎  Editar"))
+        editar = achar("GameButton", text="✎  Editar")
+        diag = []
+        if editar is not None:
+            pe = editar.mapToScene(QPointF(editar.width() / 2, editar.height() / 2))
+            diag.append(f"janela {win.width()}x{win.height()}, raio-x {xd.property('width')}x{xd.property('height')} "
+                        f"em ({xd.property('x')}, {xd.property('y')}), skill do raio-x "
+                        f"{(xd.property('info') or {}).get('name') if hasattr(xd.property('info'), 'get') else xd.property('info')}, "
+                        f"Editar {editar.width():.0f}x{editar.height():.0f} no ponto ({pe.x():.0f}, {pe.y():.0f})")
+        else:
+            diag.append("botão Editar não encontrado no raio-x")
+        clicar(editar)
         esperar(600)
         foto("03-editar-skill")
+        if not (sd.property("opened") and sd.property("skillId") == sk["id"]):
+            diag.append(f"depois do clique: raio-x aberto={xd.property('opened')}, skill aberto={sd.property('opened')}, "
+                        f"skillId={sd.property('skillId')} (esperado {sk['id']})")
+            print("DIAGNÓSTICO: " + " | ".join(diag))
         checar(sd.property("opened") and sd.property("skillId") == sk["id"], "Editar do raio-x não abriu a skill")
         clicar(achar("GameButton", text="Excluir"))
         clicar(achar("GameButton", text="Confirmar exclusão"))

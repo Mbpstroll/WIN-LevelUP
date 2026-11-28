@@ -48,6 +48,12 @@ jobs:
           New-Item -ItemType Directory -Force $env:ROTEIRO_PRINTS | Out-Null
           python tests/rodar_testes.py
 
+      - name: Prints das telas no log
+        if: always()
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python .github/scripts/prints_no_log.py "${{ runner.temp }}\prints"
+
       - name: Guardar os prints das telas no Windows
         if: always()
         uses: actions/upload-artifact@v4
